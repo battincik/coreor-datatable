@@ -16,6 +16,7 @@ Each row needs a stable, unique `id: string | number`.
 | `fitViewport?: boolean` | Fits the table body to the browser viewport. |
 | `viewportOffset?: number` | Space reserved outside the table when `fitViewport` is enabled. Defaults to `280`. |
 | `internalScroll?: boolean` | Enables/disables vertical scrolling inside the table body. Defaults to `true`. |
+| `emptyState?: GridEmptyStateOptions` | Customize the empty message, filtered message and clear-filter action. |
 | `refresh?: GridRefreshOptions` | Optional refresh button. The consumer owns the actual fetch/reload logic. |
 | `pagination?: false \| { initialPageSize?, pageSizeOptions?, state?, onChange? }` | Client pagination or disabled when `false`. |
 | `serverMode?: boolean` | Sorting, filtering and pagination delegated to your API. |
@@ -23,6 +24,23 @@ Each row needs a stable, unique `id: string | number`.
 | `onQueryChange?: (query: GridQuery) => void` | New search, sort, filter and page parameters. |
 | `onExportRequest?: (request: GridExportRequest) => Promise<Blob \| string \| void>` | Server export callback for all matching or selected rows. |
 | `filename?: string` | CSV download filename. |
+
+### Empty states
+
+```tsx
+<EnterpriseGrid
+  data={rows}
+  columns={columns}
+  emptyState={{
+    message: 'Henüz kayıt yok.',
+    filteredMessage: 'Filtrelerinize uygun kayıt bulunamadı.',
+    clearFiltersLabel: 'Filtreleri temizle',
+    showClearFilters: true,
+  }}
+/>
+```
+
+All options are optional and also work with `EnterpriseGridWithDrawer`. The clear action appears only for empty filtered results, not while loading or on a genuinely empty, unfiltered grid. Search counts as a filter; a sort, page change or open filter panel alone does not. The action clears search and column filters and returns to page one without resetting sorting, column visibility, pinning, density or selected rows. Set `showClearFilters: false` to hide it. For consumer-owned filters, set `hasExternalFilters` and provide `onClearExternalFilters`; if active external filters cannot be cleared, no clear action is shown.
 
 ### Refresh
 

@@ -72,6 +72,45 @@ try {
   assert.deepEqual(saved, { points: [10, 15, 20] })
   cleanup()
 
+  const emptyProps = {
+    columns: [{ key: 'name', title: 'Name' }],
+    emptyState: { message: 'No records', filteredMessage: 'No matches', clearFiltersLabel: 'Clear my filters' },
+  }
+  view = render(React.createElement(EnterpriseGrid, { ...emptyProps, data: [] }))
+  assert.ok(view.getByText('No records'))
+  assert.equal(view.queryByRole('button', { name: 'Clear my filters' }), null)
+  fireEvent.click(view.getByText('Filter'))
+  assert.equal(view.queryByRole('button', { name: 'Clear my filters' }), null)
+  fireEvent.change(view.getByLabelText('Name içinde ara'), { target: { value: 'missing' } })
+  assert.ok(view.getByText('No matches'))
+  fireEvent.click(view.getByRole('button', { name: 'Clear my filters' }))
+  assert.equal(view.getByLabelText('Name içinde ara').value, '')
+  assert.ok(view.getByText('No records'))
+  cleanup()
+
+  view = render(React.createElement(EnterpriseGrid, { ...emptyProps, data: [{ id: 1, name: 'First' }] }))
+  fireEvent.change(view.getByLabelText('Tüm alanlarda ara'), { target: { value: 'missing' } })
+  await waitFor(() => assert.ok(view.getByText('No matches')))
+  fireEvent.click(view.getByRole('button', { name: 'Clear my filters' }))
+  await waitFor(() => assert.equal(view.queryByText('No matches'), null))
+  assert.equal(view.getByLabelText('Tüm alanlarda ara').value, '')
+  cleanup()
+
+  let externalClears = 0
+  const external = { ...emptyProps.emptyState, hasExternalFilters: true, onClearExternalFilters: () => { externalClears++ } }
+  view = render(React.createElement(EnterpriseGrid, { ...emptyProps, data: [], emptyState: external }))
+  fireEvent.click(view.getByRole('button', { name: 'Clear my filters' }))
+  assert.equal(externalClears, 1)
+  view.rerender(React.createElement(EnterpriseGrid, { ...emptyProps, data: [], emptyState: { ...external, showClearFilters: false } }))
+  assert.ok(view.getByText('No matches'))
+  assert.equal(view.queryByRole('button', { name: 'Clear my filters' }), null)
+  view.rerender(React.createElement(EnterpriseGrid, { ...emptyProps, data: [], emptyState: { ...external, onClearExternalFilters: undefined } }))
+  assert.equal(view.queryByRole('button', { name: 'Clear my filters' }), null)
+  view.rerender(React.createElement(EnterpriseGrid, { ...emptyProps, data: [], loading: true, emptyState: external }))
+  assert.equal(view.queryByText('No matches'), null)
+  assert.equal(view.queryByRole('button', { name: 'Clear my filters' }), null)
+  cleanup()
+
   const requests = []
   const props = { columns: [{ key: 'name', title: 'Name' }], title: 'Server selection', serverMode: true, totalRows: 3, pagination: { initialPageSize: 1 }, onExportRequest: request => { requests.push(request) } }
   view = render(React.createElement(EnterpriseGrid, { ...props, data: [{ id: 1, name: 'First' }] }))

@@ -118,6 +118,21 @@ export type GridRefreshOptions = {
   /** Accessible button label. */
   label?: string;
 };
+/** Optional messages and filter action for an empty grid. */
+export type GridEmptyStateOptions = {
+  /** Message when there are no rows and no active filters. */
+  message?: ReactNode;
+  /** Message when a search or filter produces no rows. */
+  filteredMessage?: ReactNode;
+  /** Text of the clear-filters button. */
+  clearFiltersLabel?: string;
+  /** Defaults to true; the button still requires active filters. */
+  showClearFilters?: boolean;
+  /** Set when the consumer has applied filters outside the grid. */
+  hasExternalFilters?: boolean;
+  /** Clear only the consumer's external filters. */
+  onClearExternalFilters?: () => void;
+};
 export type EnterpriseGridProps<T extends { id: string | number }> = {
   data: T[];
   columns: GridColumn<T>[];
@@ -130,6 +145,7 @@ export type EnterpriseGridProps<T extends { id: string | number }> = {
   pagination?: GridPaginationOptions | false;
   totalRows?: number;
   loading?: boolean;
+  emptyState?: GridEmptyStateOptions;
   /** Fixed body height in pixels. */
   height?: number;
   /** Minimum body height when fitViewport is enabled. */
@@ -190,6 +206,7 @@ export function EnterpriseGrid<T extends { id: string | number }>({
   pagination: paginationOptions,
   totalRows,
   loading,
+  emptyState,
   height = 420,
   minHeight = 260,
   maxHeight,
@@ -489,6 +506,17 @@ export function EnterpriseGrid<T extends { id: string | number }>({
   const changeSearch = (value: string) => {
     setSearch(value);
     setPage({ ...pagination, pageIndex: 0 });
+  };
+  const hasInternalFilters = search.length > 0 || deferredSearch.length > 0 || filters.length > 0;
+  const hasActiveFilters = hasInternalFilters || Boolean(emptyState?.hasExternalFilters);
+  const canClearFilters = hasActiveFilters && emptyState?.showClearFilters !== false &&
+    (!emptyState?.hasExternalFilters || Boolean(emptyState.onClearExternalFilters));
+  const clearFilters = () => {
+    setSearch("");
+    setFilters([]);
+    setPage({ ...pagination, pageIndex: 0 });
+    bodyRef.current?.scrollTo({ top: 0 });
+    if (emptyState?.hasExternalFilters) emptyState.onClearExternalFilters?.();
   };
   const reset = () => {
     setSearch("");
@@ -971,8 +999,14 @@ export function EnterpriseGrid<T extends { id: string | number }>({
               {loading && <div className="loading-bar">Loading data…</div>}
               {!loading && rows.length === 0 && (
                 <div className="empty">
-                  No rows match these filters.{" "}
-                  <button onClick={reset}>Clear filters</button>
+                  {hasActiveFilters
+                    ? (emptyState?.filteredMessage ?? "No rows match these filters.")
+                    : (emptyState?.message ?? "No rows to display.")}
+                  {canClearFilters && (
+                    <>{" "}<button type="button" onClick={clearFilters}>
+                      {emptyState?.clearFiltersLabel ?? "Clear filters"}
+                    </button></>
+                  )}
                 </div>
               )}
               <div

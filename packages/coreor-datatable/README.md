@@ -28,4 +28,6 @@ export function Demo() {
 }
 ```
 
+Customize empty results with `emptyState={{ message: 'No records', filteredMessage: 'No matches', clearFiltersLabel: 'Clear filters', showClearFilters: true }}`. The clear action is shown only when filters are active, and does not reset other table preferences.
+
 For full options and integrations, read [the API guide](https://github.com/battincik/coreor-datatable/blob/main/docs/API.md) or try the [Table Maker](https://datatable.coreor.net/maker) once the showcase is deployed.
